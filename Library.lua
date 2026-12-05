@@ -1,5 +1,5 @@
 --// ============================================================================
---// MONOBLOCK // OS - UI LIBRARY (MOBILE + GITHUB EDITION)
+--// MONOBLOCK // OS - UI LIBRARY (MOBILE + GITHUB FIXED)
 --// Multi-Touch Safe + Blocky B&W Shading + Obsidian API + SFX + Animations
 --// ============================================================================
 
@@ -820,7 +820,7 @@ local function createGroupbox(parentColumn, titleStr, tagStr, iconInput)
 
 		function Group:AddDependencyBox()
 			local depFrame = Instance.new("Frame") depFrame.BackgroundTransparency = 1 depFrame.Size = UDim2.new(1, 0, 0, 0)
-			depFrame.LayoutOrder = nextOrder() depFrame.Parent = targetBody
+			depFrame.ClipsDescendants = true depFrame.LayoutOrder = nextOrder() depFrame.Parent = targetBody
 			local depLayout = Instance.new("UIListLayout") depLayout.Padding = UDim.new(0, 7) depLayout.SortOrder = Enum.SortOrder.LayoutOrder depLayout.Parent = depFrame
 			depLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() depFrame.Size = UDim2.new(1, 0, 0, depLayout.AbsoluteContentSize.Y) end)
 			local depGroup = attachMethods(depFrame)
@@ -952,7 +952,8 @@ local function setupOverlays()
 	local cursor = Instance.new("Frame") cursor.BackgroundTransparency = 1 cursor.AnchorPoint = Vector2.new(0.5, 0.5)
 	cursor.Size = UDim2.fromOffset(18, 18) cursor.Visible = false cursor.ZIndex = 100 cursor.Parent = ScreenGui Refs.CustomCursor = cursor
 	local ch = Instance.new("Frame") ch.BorderSizePixel = 0 ch.Size = UDim2.fromOffset(16, 2) ch.Position = UDim2.fromOffset(1, 8) ch.ZIndex = 101 ch.Parent = cursor addStroke(ch, 1, Color3.new(0, 0, 0))
-	local cv = Instance.new("Frame") cv.BorderSizePixel = 0 cv.Size = UDim2.fromOffset(2, 16) cv.Position = UDim2.fromOffset(8, 1) cv.ZIndex = 101 cv.Parent = cursor addStroke(cv, 1, Color3.new(0, 0, 0))
+	local cv = Instance.new("Frame") cv.BorderSizePixel = 0 cv.Size = UDim2.fromOffset(2, 16) cv.Position = UDim2.fromOffset(8, 1) cv.ZIndex = 101 ch.Parent = cursor addStroke(cv, 1, Color3.new(0, 0, 0))
+	cv.Parent = cursor
 	local cDot = Instance.new("Frame") cDot.BorderSizePixel = 0 cDot.Size = UDim2.fromOffset(4, 4) cDot.Position = UDim2.fromOffset(7, 7) cDot.ZIndex = 102 cDot.Parent = cursor
 	registerTheme(function(t) ch.BackgroundColor3 = t.Accent cv.BackgroundColor3 = t.Accent cDot.BackgroundColor3 = t.Accent end)
 
@@ -994,7 +995,7 @@ function Library:SetCustomCursor(e) self.ShowCustomCursor = e if Refs.CustomCurs
 function Library:SetToggleKey(k)
 	self.ToggleKeybind = k
 	if Refs.HudToggle and not isMobileOnly then Refs.HudToggle.SetText("  MENU // [ " .. k.Name .. " ]") end
-	if Refs.FooterHint then Refs.FooterHint.Text = isMobileOnly and "TAP TO DRAG" or ("[" .. k.Name .. "] TOGGLE") end
+	if Refs.FooterHint then Refs.FooterHint.Text = isMobileOnly and "DRAG HEADER" or ("[" .. k.Name .. "] TOGGLE") end
 	Refs.RefreshKeybindHud()
 end
 function Library:SetWindowTitle(text) if Refs.TitleLabel then Refs.TitleLabel.Text = string.upper(text) end end
@@ -1033,11 +1034,13 @@ end
 function Library:CreateWindow(opts)
 	opts = opts or {}
 	local winTitle, winFooter, winSerial = opts.Title or "MONOBLOCK // OS", opts.Footer or "REV 4.0 // MOBILE", opts.Serial or "0x4A0F"
+
+	-- Build Overlays FIRST so SetNotifySide is defined!
+	setupOverlays()
+
 	if opts.ToggleKeybind then self.ToggleKeybind = opts.ToggleKeybind end
 	if opts.NotifySide then self:SetNotifySide(opts.NotifySide) end
 	if opts.ShowCustomCursor ~= nil and not isMobileOnly then self:SetCustomCursor(opts.ShowCustomCursor) end
-
-	setupOverlays()
 
 	local hudToggle = createBlockButton({
 		Parent = ScreenGui, Name = "HudToggle", Size = UDim2.fromOffset(152, 38), Position = UDim2.fromOffset(12, 12),
@@ -1063,6 +1066,7 @@ function Library:CreateWindow(opts)
 		local cam = Workspace.CurrentCamera
 		if not cam then return end
 		local vp = cam.ViewportSize
+		if vp.X < 100 or vp.Y < 100 then return end
 		State.BaseViewportScale = math.clamp(math.min((vp.X - 30) / 780, (vp.Y - 50) / 500), 0.42, 1.05)
 		if MainWrapper.Visible and not self.Unloaded then WindowScale.Scale = State.BaseViewportScale * self.DPIScale end
 	end
@@ -1105,7 +1109,6 @@ function Library:CreateWindow(opts)
 	local tGrad = addShadedGradient(TitleBar, Color3.new(1, 1, 1), nil, Color3.new(0.8, 0.8, 0.8), 90)
 	local tDiv = Instance.new("Frame") tDiv.BorderSizePixel = 0 tDiv.Size = UDim2.new(1, 0, 0, 3) tDiv.Position = UDim2.new(0, 0, 1, -3) tDiv.ZIndex = 6 tDiv.Parent = TitleBar
 
-	-- Dedicated DragZone excluding right-side buttons (Mobile Touch Safe!)
 	local DragZone = Instance.new("Frame") DragZone.BackgroundTransparency = 1 DragZone.Size = UDim2.new(1, -116, 1, 0) DragZone.ZIndex = 7 DragZone.Parent = TitleBar
 
 	for r = 1, 3 do for c = 1, 3 do
@@ -1199,7 +1202,6 @@ function Library:CreateWindow(opts)
 
 	local ContentArea = Instance.new("Frame") ContentArea.BackgroundTransparency = 1 ContentArea.Position = UDim2.fromOffset(199, 0) ContentArea.Size = UDim2.new(1, -199, 1, 0) ContentArea.ClipsDescendants = true ContentArea.ZIndex = 3 ContentArea.Parent = Body Refs.ContentArea = ContentArea
 
-	-- Multi-Touch Safe Dragging & Input Handling
 	local dragWin, dragInput, dragMouse, dragPos = false, nil, nil, nil
 	self:GiveSignal(DragZone.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
@@ -1354,6 +1356,9 @@ function Library:CreateWindow(opts)
 		grp:AddToggle("__MB_SFX", { Text = "UI SOUND EFFECTS", Default = Library.SfxEnabled, Callback = function(v) Library.SfxEnabled = v Refs.RefreshFooterSfx() end })
 		grp:AddSlider("__MB_Volume", { Text = "SFX MASTER VOLUME", Min = 0, Max = 100, Default = math.round(Library.SfxVolume * 100), Suffix = "%", Callback = function(v) Library.SfxVolume = v / 100 end })
 		grp:AddSlider("__MB_DPIScale", { Text = "DPI / UI SCALE", Min = 75, Max = 125, Default = 100, Suffix = "%", Callback = function(v) Library:SetDPIScale(v) end })
+		if not isMobileOnly then
+			grp:AddKeyPicker("__MB_MenuKey", { Text = "MENU TOGGLE KEY", Default = Library.ToggleKeybind, NoUI = true, Callback = function(k) Library:SetToggleKey(k) end })
+		end
 		grp:AddDropdown("__MB_NotifySide", { Text = "NOTIFICATION SIDE", Values = { "TopRight", "BottomRight" }, Default = "TopRight", Callback = function(v) Library:SetNotifySide(v) end })
 		grp:AddDivider("LIFECYCLE")
 		grp:AddButton({ Text = "REBOOT BIOS", Sfx = "ClickHeavy", Func = function() Window:RunBootSequence() end }):AddButton({
